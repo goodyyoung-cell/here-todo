@@ -2,10 +2,21 @@
   "manifest_version": 3,
   "name": "여기서 할 일 (Here To-do)",
   "description": "할 일을 웹사이트에 꽂아두면, 그 사이트에 갔을 때 떠오르는 To-do",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "action": {
     "default_title": "여기서 할 일",
     "default_popup": "popup/popup.html"
   },
-  "permissions": ["storage"]
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["lib/match.js", "content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": ["storage", "contextMenus", "alarms", "notifications", "tabs"]
 }

@@ -8,6 +8,7 @@
 <body>
   <header>
     <h1>📌 여기서 할 일</h1>
+    <p id="current" class="current"></p>
   </header>
 
   <form id="add-form" autocomplete="off">
@@ -16,8 +17,30 @@
   </form>
   <p id="add-hint" class="hint" hidden>할 일을 입력해 주세요.</p>
 
+  <div class="options">
+    <label>연결
+      <select id="scope">
+        <option value="site">사이트</option>
+        <option value="page">이 페이지만</option>
+        <option value="none">연결 없음</option>
+      </select>
+    </label>
+    <label>마감 <input id="due" type="date"></label>
+    <button type="button" id="star" class="star" aria-pressed="false" title="중요 표시">☆</button>
+  </div>
+
+  <label id="hidden-toggle" class="hidden-toggle" hidden>
+    <input type="checkbox" id="show-chip"> 이 사이트에서 칩 다시 보기
+  </label>
+
+  <nav class="tabs">
+    <button type="button" data-filter="page">이 페이지 <span></span></button>
+    <button type="button" data-filter="all">전체 <span></span></button>
+    <button type="button" data-filter="done">완료 <span></span></button>
+  </nav>
+
   <ul id="task-list"></ul>
-  <p id="empty" class="empty" hidden>아직 할 일이 없어요.</p>
+  <p id="empty" class="empty" hidden>할 일이 없어요.</p>
 
   <script type="module" src="popup.js"></script>
 </body>

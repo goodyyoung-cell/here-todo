@@ -1,6 +1,8 @@
-// 할 일 저장·수정 공용 로직 (chrome.storage.local)
+// 할 일·설정 저장 공용 로직 (chrome.storage.local) — popup, background에서 사용
 
 const KEY = "tasks";
+const SETTINGS_KEY = "settings";
+const DEFAULT_SETTINGS = { hiddenSites: [] };
 
 export async function loadTasks() {
   const data = await chrome.storage.local.get(KEY);
@@ -11,19 +13,24 @@ export async function saveTasks(tasks) {
   await chrome.storage.local.set({ [KEY]: tasks });
 }
 
-function newId() {
-  return crypto.randomUUID();
-}
-
-export async function addTask(title) {
+// fields: title(필수), starred, due, scope, site, pageUrl, quote, sourceUrl
+export async function addTask(fields) {
   const now = Date.now();
   const task = {
-    id: newId(),
-    title,
+    id: crypto.randomUUID(),
+    title: "",
     done: false,
     doneAt: null,
     createdAt: now,
     updatedAt: now,
+    starred: false,
+    due: null,          // "YYYY-MM-DD"
+    scope: "none",      // "site" | "page" | "none"
+    site: null,         // 정규화된 호스트 (www. 제외)
+    pageUrl: null,      // 추가한 페이지 URL (해시·추적 파라미터 제외)
+    quote: null,        // 우클릭으로 만든 경우 원문
+    sourceUrl: null,    // 원래 문장으로 돌아가는 Text Fragment URL
+    ...fields,
   };
   const tasks = await loadTasks();
   tasks.unshift(task);
@@ -46,8 +53,21 @@ export async function deleteTask(id) {
   await saveTasks(tasks.filter((t) => t.id !== id));
 }
 
-export function onTasksChanged(callback) {
+export async function loadSettings() {
+  const data = await chrome.storage.local.get(SETTINGS_KEY);
+  return { ...DEFAULT_SETTINGS, ...data[SETTINGS_KEY] };
+}
+
+export async function setSiteHidden(site, hidden) {
+  const settings = await loadSettings();
+  const others = settings.hiddenSites.filter((s) => s !== site);
+  settings.hiddenSites = hidden ? [...others, site] : others;
+  await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
+}
+
+// tasks 또는 settings가 바뀌면 호출
+export function onStorageChanged(callback) {
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && KEY in changes) callback(changes[KEY].newValue || []);
+    if (area === "local" && (KEY in changes || SETTINGS_KEY in changes)) callback();
   });
 }
