@@ -116,6 +116,38 @@
 - 해결: (해결에 쓴 프롬프트 원문 포함)
 -->
 
+- 일시: 2026-12-06 (KST)
+- 도구: Claude Code (Claude 데스크톱 앱 Code 탭, Claude Opus 5.5)
+
+### 프롬프트 1 — 1단계 시작
+
+> 자 이제 Chrome Extension을 만들어보자!
+
+**생성·수정 파일**
+- `extension/manifest.json` — MV3, 팝업 등록, 권한 `storage`
+- `extension/lib/tasks.js` — `chrome.storage.local` 불러오기·저장, 추가·수정·삭제, `storage.onChanged` 구독
+- `extension/popup/popup.html`, `popup.css`, `popup.js` — 입력창 + Enter/＋ 추가, 빈 입력 시 안내 문구, 체크박스 완료/해제(취소선), 제목 더블클릭 또는 "수정" 버튼으로 인라인 수정(Enter 저장, Esc 취소, 한글 조합 중 Enter 무시), "삭제" 버튼 즉시 삭제
+
+**실행 결과**
+- Claude가 코드로 확인: `manifest.json` JSON 유효, `lib/tasks.js`·`popup/popup.js` 문법 오류 없음 (`node --check`).
+- 범위: 1단계만 구현. 연결 범위·필터·마감일·별표·디자인·되돌리기 토스트·아이콘은 넣지 않음.
+
+### 프롬프트 2 — 확장 프로그램 폴더 위치 문의
+
+> 압축해제된 확장 프로그램은 어디에 있어? 파일이 없는데?
+
+**문제와 해결**
+- 문제: 사용자가 `~/Documents/here-todo` 아래에서 `extension/` 폴더를 찾지 못함.
+- 원인: Claude Code가 git worktree(작업용 복사본)에서 작업해, 파일이 숨김 폴더 `~/Documents/here-todo/.claude/worktrees/funny-spence-a2a9c1/extension`에 생성됨. `.claude`는 점으로 시작해 Finder에서 숨겨짐.
+- 해결: 폴더 선택 창에서 ⌘+Shift+G로 위 경로를 입력해 로드하도록 안내. 1단계 확인 후 커밋을 `main`에 합쳐 `~/Documents/here-todo/extension`에 반영.
+
+### 프롬프트 3 — 1단계 확인 완료
+
+> 1단계 모두 확인했어. 그 다음을 진행해.
+
+**실행 결과**
+- 사용자가 Chrome에서 `docs/ACCEPTANCE.md` 1단계 항목을 모두 확인했다고 응답.
+
 ## 2단계 — 차별화 기능
 
 ## 3단계 — UI·안내

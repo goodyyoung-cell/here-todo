@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>여기서 할 일</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>📌 여기서 할 일</h1>
+  </header>
+
+  <form id="add-form" autocomplete="off">
+    <input id="add-input" type="text" placeholder="할 일을 입력하세요…" maxlength="200" autofocus>
+    <button type="submit" id="add-button" title="추가">＋</button>
+  </form>
+  <p id="add-hint" class="hint" hidden>할 일을 입력해 주세요.</p>
+
+  <ul id="task-list"></ul>
+  <p id="empty" class="empty" hidden>아직 할 일이 없어요.</p>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
