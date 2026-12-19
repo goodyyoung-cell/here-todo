@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "여기서 할 일 (Here To-do)",
   "description": "할 일을 웹사이트에 꽂아두면, 그 사이트에 갔을 때 떠오르는 To-do",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

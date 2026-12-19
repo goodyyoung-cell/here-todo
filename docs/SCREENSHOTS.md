@@ -24,6 +24,8 @@
 | A12 | `A12-empty.png` | 빈 화면 안내 | 할 일 없는 사이트에서 '이 페이지' 탭 |
 | A13 | `A13-no-connect.png` | 연결할 수 없는 페이지 안내 | 새 탭 또는 `chrome://extensions`에서 팝업 |
 | A14 | `A14-notification.png` | 마감 알림 | service worker Console에서 `testAlarm()` |
+| A15 | `A15-category-tiles.png` | 분류 탭 타일 | 금융·살 것·공부 등 섞어서 할 일 6개 이상 |
+| A16 | `A16-category-list.png` | 분류 하나를 연 목록 + 수정 화면의 분류 선택 | 타일 클릭 / ✎ 클릭 |
 
 ## 답안 B — 개발 과정
 

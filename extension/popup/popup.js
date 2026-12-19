@@ -1,4 +1,5 @@
 import "../lib/match.js";
+import { CATEGORIES, categoryOf, categoryById, autoCategory } from "../lib/category.js";
 import {
   loadTasks, addTask, updateTask, deleteTask, restoreTask, deleteDoneTasks,
   loadSettings, saveSettings, setSiteHidden, onStorageChanged,
@@ -33,7 +34,8 @@ const curSite = M.siteOf(tabUrl);
 
 let tasks = [];
 let settings = { hiddenSites: [], onboarded: true };
-let filter = null;            // "page" | "all" | "done"
+let filter = null;            // "page" | "all" | "cat" | "done"
+let selectedCat = null;       // 분류 탭에서 연 타일 (null이면 타일 목록)
 let editingId = null;         // 수정 중에는 다시 그리지 않음
 let newStarred = false;
 const leaving = new Map();    // 방금 완료한 할 일 id → 타이머 (1.5초간 목록에 남김)
@@ -122,6 +124,7 @@ for (const btn of tabButtons) btn.addEventListener("click", () => setFilter(btn.
 
 function setFilter(f) {
   filter = f;
+  selectedCat = null;
   render();
 }
 
@@ -131,6 +134,7 @@ const isOpen = (t) => !t.done || leaving.has(t.id);
 function visibleTasks() {
   if (filter === "page") return curSite ? M.sortTasks(tasks.filter((t) => isOpen(t) && M.matches(t, tabUrl))) : [];
   if (filter === "done") return tasks.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  if (filter === "cat") return M.sortTasks(tasks.filter((t) => isOpen(t) && categoryOf(t).id === selectedCat));
   return M.sortTasks(tasks.filter(isOpen));
 }
 
@@ -139,7 +143,60 @@ const EMPTY_TEXT = {
   pageNoConnect: "이 페이지에는 할 일을 꽂을 수 없어요.\n'전체' 탭에서 모든 할 일을 볼 수 있어요.",
   all: "아직 할 일이 없어요.\n위에 입력하거나, 페이지 문장을 우클릭해서 추가해 보세요.",
   done: "완료한 할 일이 없어요.\n체크한 할 일이 여기에 모여요.",
+  cat: "분류할 할 일이 없어요.\n할 일을 추가하면 제목과 사이트를 보고 자동으로 나눠 드려요.",
+  catEmpty: "이 분류의 할 일을 모두 마쳤어요.",
 };
+
+// ── 분류 탭: 타일 목록 ↔ 한 분류의 할 일 목록 ─────────
+
+function renderCategoryTiles() {
+  const open = tasks.filter((t) => !t.done);
+  const groups = CATEGORIES
+    .map((c) => ({ c, items: M.sortTasks(open.filter((t) => categoryOf(t).id === c.id)) }))
+    .filter((g) => g.items.length);
+  return groups.map(({ c, items }) => {
+    const li = document.createElement("li");
+    li.className = "tile";
+    const btn = document.createElement("button");
+    btn.title = `${c.label} 할 일 보기`;
+    btn.addEventListener("click", () => {
+      selectedCat = c.id;
+      render();
+    });
+    const icon = document.createElement("span");
+    icon.className = "tile-icon";
+    icon.textContent = c.icon;
+    const name = document.createElement("span");
+    name.className = "tile-name";
+    name.textContent = c.label;
+    const count = document.createElement("span");
+    count.className = "tile-count";
+    count.textContent = `${items.length}개`;
+    const top = document.createElement("span");
+    top.className = "tile-top";
+    top.textContent = items[0].title;
+    btn.append(icon, name, count, top);
+    li.append(btn);
+    return li;
+  });
+}
+
+function categoryHeader() {
+  const c = categoryById(selectedCat);
+  const li = document.createElement("li");
+  li.className = "cat-head";
+  const back = document.createElement("button");
+  back.textContent = "←";
+  back.title = "분류 목록으로";
+  back.addEventListener("click", () => {
+    selectedCat = null;
+    render();
+  });
+  const name = document.createElement("span");
+  name.textContent = `${c.icon} ${c.label}`;
+  li.append(back, name);
+  return li;
+}
 
 // ── 그리기 ─────────────────────────────────────────────
 
@@ -155,7 +212,7 @@ function render() {
   };
   for (const btn of tabButtons) {
     btn.classList.toggle("active", btn.dataset.filter === filter);
-    btn.querySelector(".count").textContent = counts[btn.dataset.filter];
+    btn.querySelector(".count").textContent = counts[btn.dataset.filter] ?? "";
   }
   $("stat-open").textContent = counts.all;
   $("stat-done").textContent = doneCount;
@@ -164,10 +221,19 @@ function render() {
   hiddenToggle.hidden = !(curSite && settings.hiddenSites.includes(curSite));
   showChip.checked = false;
 
-  const items = visibleTasks();
-  list.replaceChildren(...items.map(renderTask));
-  empty.hidden = items.length > 0;
-  empty.textContent = filter === "page" && !curSite ? EMPTY_TEXT.pageNoConnect : EMPTY_TEXT[filter];
+  list.classList.toggle("grid", filter === "cat" && !selectedCat);
+  if (filter === "cat" && !selectedCat) {
+    const tiles = renderCategoryTiles();
+    list.replaceChildren(...tiles);
+    empty.hidden = tiles.length > 0;
+    empty.textContent = EMPTY_TEXT.cat;
+  } else {
+    const items = visibleTasks();
+    list.replaceChildren(...(filter === "cat" ? [categoryHeader()] : []), ...items.map(renderTask));
+    empty.hidden = items.length > 0;
+    empty.textContent = filter === "page" && !curSite ? EMPTY_TEXT.pageNoConnect
+      : filter === "cat" ? EMPTY_TEXT.catEmpty : EMPTY_TEXT[filter];
+  }
 
   bulk.hidden = !(filter === "done" && doneCount > 0);
   bulkBtn.textContent = `완료 ${doneCount}개 모두 삭제`;
@@ -229,7 +295,13 @@ function renderTask(task) {
   const scope = document.createElement("span");
   scope.className = "scope";
   scope.textContent = (label ? "· " : "") + SCOPE_TEXT[task.scope || "none"];
+  const cat = categoryOf(task);
+  const catTag = document.createElement("span");
+  catTag.className = "cat-tag";
+  catTag.textContent = `${cat.icon} ${cat.label}`;
+  catTag.title = task.category ? "직접 고른 분류" : "자동 분류 (수정 ✎에서 바꿀 수 있어요)";
   meta.append(scope);
+  if (filter !== "cat") meta.append(catTag); // 분류 목록 안에서는 같은 표시가 반복되므로 생략
   body.append(meta);
 
   // 오른쪽: D-day / 별표·수정·삭제
@@ -364,7 +436,13 @@ function startEdit(li, task) {
 
   const row = document.createElement("div");
   row.className = "row";
-  row.append("연결", scopeField, "마감", dueField, saveBtn, cancelBtn);
+  const catField = document.createElement("select");
+  const auto = categoryById(autoCategory(task));
+  catField.append(new Option(`자동 (${auto.icon} ${auto.label})`, ""));
+  for (const c of CATEGORIES) catField.append(new Option(`${c.icon} ${c.label}`, c.id));
+  catField.value = task.category || "";
+
+  row.append("연결", scopeField, "마감", dueField, "분류", catField, saveBtn, cancelBtn);
   box.append(titleField, row);
 
   li.replaceChildren(box);
@@ -378,7 +456,7 @@ function startEdit(li, task) {
     editingId = null;
     const value = titleField.value.trim();
     if (save && value) {
-      const changes = { title: value, due: dueField.value || null };
+      const changes = { title: value, due: dueField.value || null, category: catField.value || null };
       if (scopeField.value !== (task.scope || "none")) Object.assign(changes, connection(scopeField.value, base));
       await updateTask(task.id, changes); // onChanged가 다시 그림
     } else {

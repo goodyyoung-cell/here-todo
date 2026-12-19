@@ -455,3 +455,79 @@ button { font-family: inherit; color: inherit; }
 
 #confirm-cancel { border: 1px solid var(--line); background: #fff; }
 .danger { background: var(--danger); }
+
+/* ── 분류 탭 ── */
+.cat-tag {
+  flex: none;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #F3F2FD;
+  color: #6C63C9;
+  white-space: nowrap;
+}
+
+#task-list.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 0 4px;
+  max-height: none;
+}
+
+.tile button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 12px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+
+.tile button:hover {
+  transform: translateY(-2px);
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(38, 33, 69, .12);
+}
+
+.tile-icon { font-size: 20px; line-height: 1.2; margin-bottom: 4px; }
+.tile-name { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.tile-count { font-size: 11.5px; font-weight: 600; color: var(--accent); }
+
+.tile-top {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 2px 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cat-head button {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: var(--input-bg);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.cat-head button:hover { background: var(--line); }
