@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>여기서 할 일 — 디자인 시안 3종</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    padding: 36px 28px 60px;
+    background: linear-gradient(135deg, #B85C9E 0%, #7B5CD6 55%, #5B4FE8 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color: #fff;
+    min-width: 1260px;
+  }
+  .page-title { font-size: 26px; font-weight: 300; letter-spacing: -0.3px; }
+  .page-title b { font-weight: 700; }
+  .page-sub { margin-top: 6px; font-size: 13px; opacity: .8; }
+  .row { display: flex; gap: 28px; margin-top: 28px; align-items: flex-start; }
+  .concept { width: 390px; }
+  .label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .label .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.2); }
+  .label h2 { font-size: 18px; font-weight: 700; }
+  .desc { font-size: 12px; line-height: 1.6; opacity: .9; margin: -4px 0 12px; min-height: 58px; }
+  .swatches { display: flex; gap: 6px; margin-bottom: 14px; }
+  .sw { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.7); }
+
+  /* ───────── 공통 팝업 골격 ───────── */
+  .popup {
+    width: 370px; border-radius: 14px; overflow: hidden; position: relative;
+    background: var(--bg); color: var(--text);
+    box-shadow: 0 18px 50px rgba(30, 20, 80, .35);
+    font-size: 14px;
+  }
+  .hero { padding: 20px 22px 14px; background: var(--hero-bg, transparent); color: var(--hero-text, var(--text)); }
+  .eyebrow { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 600; color: var(--hero-sub, var(--sub)); letter-spacing: .2px; }
+  .menu { width: 16px; height: 10px; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; position: relative; }
+  .menu::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; border-top: 1.5px solid currentColor; }
+  .greet { margin-top: 12px; font-size: 26px; line-height: 1.2; font-weight: 300; letter-spacing: -0.5px; }
+  .greet b { display: block; font-weight: 700; font-size: 30px; }
+  .stats { display: flex; gap: 22px; margin-top: 14px; font-size: 11px; color: var(--hero-sub, var(--sub)); }
+  .stats strong { font-size: 18px; font-weight: 500; color: var(--hero-text, var(--text)); margin-right: 5px; }
+
+  .composer { margin: 4px 16px 0; padding: 12px; background: var(--card); border-radius: 12px; box-shadow: var(--card-shadow); }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  .input { flex: 1; padding: 10px 12px; border-radius: 10px; background: var(--input-bg); color: var(--placeholder); font-size: 13.5px; border: 1px solid var(--input-line); }
+  .add { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 300; background: var(--accent); box-shadow: var(--accent-glow); }
+  .opts { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+  .pill { font-size: 11.5px; padding: 4px 10px; border-radius: 20px; background: var(--pill-bg); color: var(--sub); border: 1px solid var(--pill-line); }
+  .pill.on { color: var(--accent); border-color: var(--accent); background: var(--pill-on-bg); font-weight: 600; }
+  .opts .starbtn { margin-left: auto; color: var(--accent); font-size: 17px; }
+
+  .tabs { display: flex; justify-content: space-around; margin: 14px 16px 0; border-bottom: 1px solid var(--line); }
+  .tab { padding: 8px 4px 9px; font-size: 12.5px; color: var(--sub); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab .n { margin-left: 3px; font-size: 11px; opacity: .8; }
+
+  .list { padding: 6px 16px 18px; }
+  .item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 4px; border-bottom: 1px solid var(--line-soft); }
+  .item:last-child { border-bottom: none; }
+  .check { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1.6px solid var(--check); display: grid; place-items: center; color: #fff; font-size: 11px; }
+  .item.done .check { background: var(--check); }
+  .body { flex: 1; min-width: 0; }
+  .title { font-size: 14px; color: var(--text); }
+  .item.done .title { color: var(--muted); text-decoration: line-through; }
+  .meta { margin-top: 3px; font-size: 11px; color: var(--sub); display: flex; gap: 8px; }
+  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .dday { font-size: 11px; font-weight: 600; color: var(--sub); }
+  .dday.soon { color: var(--accent); }
+  .dday.over { color: #fff; background: var(--danger); padding: 1px 6px; border-radius: 8px; }
+  .star { color: var(--accent); font-size: 13px; }
+  .star.off { color: var(--line); }
+
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 10px; font-size: 12.5px; background: var(--toast-bg); color: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+  .toast b { color: var(--toast-action); }
+
+  /* ───────── 페이지 칩 미리보기 ───────── */
+  .web { margin-top: 18px; width: 370px; height: 230px; border-radius: 12px; background: #fff; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(30,20,80,.25); }
+  .web .bar { height: 26px; background: #EEF0F3; display: flex; align-items: center; gap: 5px; padding: 0 10px; }
+  .web .bar i { width: 8px; height: 8px; border-radius: 50%; background: #C9CDD3; }
+  .web .bar span { margin-left: 8px; font-size: 10px; color: #8A9099; background: #fff; padding: 2px 10px; border-radius: 8px; }
+  .web .lines { padding: 14px 16px; }
+  .web .lines div { height: 8px; border-radius: 4px; background: #ECEEF1; margin-bottom: 9px; }
+  .chip { position: absolute; left: 16px; bottom: 14px; padding: 8px 14px; border-radius: 22px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 7px; background: var(--chip-bg); color: var(--chip-text); box-shadow: var(--chip-shadow); }
+  .chip .n { min-width: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; text-align: center; background: var(--accent); color: #fff; }
+  .panel { position: absolute; right: 12px; bottom: 12px; width: 205px; padding: 11px 12px; border-radius: 12px; background: var(--panel-bg); color: var(--panel-text); box-shadow: var(--chip-shadow); font-size: 11.5px; }
+  .panel .ph { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 7px; }
+  .panel .pi { display: flex; gap: 7px; align-items: center; padding: 5px 0; }
+  .panel .pc { width: 13px; height: 13px; border-radius: 50%; border: 1.4px solid var(--check); flex: none; }
+  .panel .pd { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--accent); }
+  .panel .pf { margin-top: 6px; font-size: 10px; opacity: .65; text-decoration: underline; }
+  .caption { margin-top: 8px; font-size: 11.5px; opacity: .85; }
+
+  /* ───────── 시안 A: 라벤더 미스트 (예시에 가장 가까움) ───────── */
+  .a {
+    --bg: #F4F4FA; --card: #FFFFFF; --text: #3A3474; --sub: #A3A1BF; --muted: #C2C0D6;
+    --placeholder: #B4B2CC; --input-bg: #F7F7FC; --input-line: #ECEBF5;
+    --accent: #FF4D5A; --accent-glow: 0 6px 16px rgba(255, 77, 90, .45);
+    --pill-bg: #F7F7FC; --pill-line: #ECEBF5; --pill-on-bg: #FFF0F1;
+    --line: #E6E5F0; --line-soft: #EEEDF5; --check: #7ED321; --danger: #FF4D5A;
+    --card-shadow: 0 4px 18px rgba(58, 52, 116, .07);
+    --toast-bg: #3A3474; --toast-action: #FF8A93;
+    --chip-bg: #FFFFFF; --chip-text: #3A3474; --chip-shadow: 0 8px 24px rgba(58,52,116,.28), 0 0 0 1px #ECEBF5;
+    --panel-bg: #F4F4FA; --panel-text: #3A3474;
+  }
+
+  /* ───────── 시안 B: 미드나잇 인디고 (상단 짙은 띠 + 흰 목록) ───────── */
+  .b {
+    --bg: #FFFFFF; --card: #FFFFFF; --text: #262145; --sub: #9A97B0; --muted: #C4C2D4;
+    --placeholder: #A9A6BF; --input-bg: #F5F4FA; --input-line: #F5F4FA;
+    --accent: #FF5A6E; --accent-glow: 0 6px 16px rgba(255, 90, 110, .5);
+    --pill-bg: #F5F4FA; --pill-line: #F5F4FA; --pill-on-bg: #FFEFF1;
+    --line: #EBEAF3; --line-soft: #F1F0F7; --check: #5B4FE8; --danger: #E5374B;
+    --card-shadow: 0 10px 26px rgba(38, 33, 69, .16);
+    --hero-bg: linear-gradient(135deg, #2B2660 0%, #4A3FC4 100%); --hero-text: #FFFFFF; --hero-sub: rgba(255,255,255,.65);
+    --toast-bg: #262145; --toast-action: #FF8C9A;
+    --chip-bg: #2B2660; --chip-text: #FFFFFF; --chip-shadow: 0 8px 24px rgba(43,38,96,.45);
+    --panel-bg: #2B2660; --panel-text: #FFFFFF;
+  }
+  .b .hero { padding-bottom: 34px; }
+  .b .composer { margin-top: -22px; position: relative; }
+
+  /* ───────── 시안 C: 모노 시크 (흑백 + 바이올렛 한 점) ───────── */
+  .c {
+    --bg: #FAFAFB; --card: #FAFAFB; --text: #17171C; --sub: #8E8E99; --muted: #BDBDC6;
+    --placeholder: #A0A0AA; --input-bg: #FFFFFF; --input-line: #E4E4EA;
+    --accent: #5B4FE8; --accent-glow: none;
+    --pill-bg: #FFFFFF; --pill-line: #E4E4EA; --pill-on-bg: #F0EFFE;
+    --line: #E4E4EA; --line-soft: #EFEFF3; --check: #17171C; --danger: #E5374B;
+    --card-shadow: none;
+    --toast-bg: #17171C; --toast-action: #A8A1FF;
+    --chip-bg: #17171C; --chip-text: #FFFFFF; --chip-shadow: 0 8px 22px rgba(0,0,0,.35);
+    --panel-bg: #17171C; --panel-text: #FFFFFF;
+  }
+  .c .composer { padding: 0; margin: 4px 22px 0; }
+  .c .add { border-radius: 10px; background: #17171C; }
+  .c .greet { font-weight: 200; letter-spacing: -1px; }
+  .c .greet b { font-weight: 800; }
+  .c .check { border-radius: 5px; }
+  .c .item.done .check { background: #17171C; border-color: #17171C; }
+  .c .panel .pc { border-color: #fff; border-radius: 3px; }
+  .c .tabs { justify-content: flex-start; gap: 18px; margin-left: 22px; margin-right: 22px; }
+</style>
+</head>
+<body>
+  <h1 class="page-title">여기서 할 일 · <b>디자인 시안 3종</b></h1>
+  <p class="page-sub">각 시안: 위 = 팝업 (실제 폭 370px), 아래 = 흰색 웹페이지 위의 접힌 칩·펼친 칩. 내용과 기능은 동일하고 디자인만 다릅니다.</p>
+  <div class="row" id="row"></div>
+
+<script>
+const CONCEPTS = [
+  { cls: "a", tag: "A", name: "라벤더 미스트",
+    desc: "예시 이미지에 가장 가까움. 거의 흰 라벤더 배경, 짙은 인디고 글씨, 코랄레드 버튼(빛번짐), 초록 동그라미 체크. 밝고 산뜻함.",
+    colors: ["#F4F4FA", "#3A3474", "#FF4D5A", "#7ED321"] },
+  { cls: "b", tag: "B", name: "미드나잇 인디고",
+    desc: "상단에 짙은 인디고 그라데이션 띠, 입력 카드가 띠 위에 떠 있는 구조. 칩도 인디고라 흰 페이지에서 가장 잘 보임. 대비가 강하고 고급스러움.",
+    colors: ["#2B2660", "#4A3FC4", "#FF5A6E", "#FFFFFF"] },
+  { cls: "c", tag: "C", name: "모노 시크",
+    desc: "흑백 위주에 바이올렛 한 가지 포인트. 아주 얇은 큰 제목 + 굵은 사이트명, 네모 체크, 검정 칩. 가장 절제되고 '시크'함.",
+    colors: ["#FAFAFB", "#17171C", "#5B4FE8", "#8E8E99"] },
+];
+
+const TASKS = [
+  { t: "견적서 회신", meta: "salesforce.com · 사이트 전체", dday: "D-2", cls: "soon", star: true },
+  { t: "계약서 검토하고 서명 요청", meta: "salesforce.com/contracts · 이 페이지", dday: "D-day", cls: "soon", star: false },
+  { t: "분기 보고서 초안 공유", meta: "❝ 원문에서 추가 · 이 페이지", dday: "D+1", cls: "over", star: false },
+  { t: "미팅 자료 다운로드", meta: "salesforce.com · 사이트 전체", done: true },
+];
+
+const popup = () => `
+  <div class="popup">
+    <div class="hero">
+      <div class="eyebrow"><span>📌 여기서 할 일 · Here To-do</span><span class="menu"></span></div>
+      <div class="greet">지금 이 사이트에서<b>salesforce.com</b></div>
+      <div class="stats"><span><strong>3</strong>남은 할 일</span><span><strong>12</strong>완료한 할 일</span></div>
+    </div>
+    <div class="composer">
+      <div class="input-row"><div class="input">할 일을 입력하세요…</div><div class="add">＋</div></div>
+      <div class="opts"><span class="pill on">사이트 전체 ▾</span><span class="pill">마감 없음</span><span class="starbtn">☆</span></div>
+    </div>
+    <div class="tabs">
+      <span class="tab on">이 페이지<span class="n">3</span></span>
+      <span class="tab">전체<span class="n">7</span></span>
+      <span class="tab">완료<span class="n">12</span></span>
+    </div>
+    <div class="list">
+      ${TASKS.map(x => `
+        <div class="item ${x.done ? "done" : ""}">
+          <span class="check">${x.done ? "✓" : ""}</span>
+          <div class="body"><div class="title">${x.t}</div><div class="meta">${x.meta || ""}</div></div>
+          <div class="right">${x.dday ? `<span class="dday ${x.cls}">${x.dday}</span>` : ""}${x.done ? "" : `<span class="star ${x.star ? "" : "off"}">★</span>`}</div>
+        </div>`).join("")}
+    </div>
+    <div style="height:46px"></div>
+    <div class="toast"><span>삭제했어요</span><b>되돌리기</b></div>
+  </div>`;
+
+const web = () => `
+  <div class="web">
+    <div class="bar"><i></i><i></i><i></i><span>salesforce.com/contracts</span></div>
+    <div class="lines"><div style="width:60%"></div><div></div><div style="width:85%"></div><div style="width:40%"></div><div style="width:75%"></div></div>
+    <div class="chip">📌 여기서 할 일<span class="n">3</span></div>
+    <div class="panel">
+      <div class="ph"><span>📌 이 사이트 할 일</span><span>✕</span></div>
+      <div class="pi"><span class="pc"></span>견적서 회신<span class="pd">D-2</span></div>
+      <div class="pi"><span class="pc"></span>계약서 검토<span class="pd">D-day</span></div>
+      <div class="pf">이 사이트에선 숨기기</div>
+    </div>
+  </div>
+  <p class="caption">← 접힌 칩 · 펼친 칩 → (실제로는 같은 자리에 하나만 보임)</p>`;
+
+document.getElementById("row").innerHTML = CONCEPTS.map(c => `
+  <section class="concept ${c.cls}">
+    <div class="label"><span class="tag">시안 ${c.tag}</span><h2>${c.name}</h2></div>
+    <p class="desc">${c.desc}</p>
+    <div class="swatches">${c.colors.map(h => `<span class="sw" style="background:${h}" title="${h}"></span>`).join("")}</div>
+    ${popup()}
+    ${web()}
+  </section>`).join("");
+</script>
+</body>
+</html>
