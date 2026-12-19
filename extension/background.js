@@ -115,7 +115,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (!task || task.done || !task.due) return;
   chrome.notifications.create(alarm.name, {
     type: "basic",
-    iconUrl: "icons/notify.png",
+    iconUrl: "icons/icon128.png",
     title: "오늘 마감인 할 일이에요",
     message: task.title,
     contextMessage: task.site || "연결된 사이트 없음",

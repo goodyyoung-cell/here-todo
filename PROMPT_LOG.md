@@ -195,4 +195,50 @@
 - 제출가이드의 "답안 A, B와 제출자 정보를 이 문서에 '직접' 작성 … (초안 작성시 AI 사용금지, 수정시 사용 가능)" 규칙에 따라, 보고서 초안 작성은 하지 않는다고 안내.
 - 대신 진행한 것: 단계별 코드 스냅샷(git 태그 `step1`, `step2`), 스크린샷 목록·폴더(`docs/SCREENSHOTS.md`, `docs/screenshots/`) 준비, 이 기록 유지.
 
+**생성·수정 파일**
+- `extension/manifest.json` — `commands._execute_action` 단축키 등록 (mac `Command+Shift+Y`, 그 외 `Ctrl+Shift+Y`)
+- `extension/popup/popup.html`·`popup.css` — 웜 샌드(`#EFE7DA`) 배경 + 코랄(`#D9644A`) 포인트 디자인, 첫 실행 안내 영역, 되돌리기 토스트, 확인창(`<dialog>`), 완료 일괄 삭제 버튼
+- `extension/popup/popup.js` — 첫 실행 안내(닫으면 `settings.onboarded` 저장), 탭별 빈 화면 문구, 연결할 수 없는 페이지 안내(연결 범위 '연결 없음'으로 고정), 완료 체크 후 1.5초 동안 취소선 상태로 남김(그 사이 다시 누르면 취소), 개별 삭제 후 5초 "되돌리기" 토스트(원래 위치로 복구), 완료 항목 일괄 삭제 확인창, 팝업 열 때 입력창 포커스
+- `extension/lib/tasks.js` — `restoreTask`, `deleteDoneTasks`, `saveSettings` 추가
+- `extension/content/content.js` — 칩을 같은 웜 샌드·코랄 디자인으로 변경, 칩 하단에 "추가·수정은 툴바 아이콘에서" 안내
+
+**구현 메모**
+- 1.5초 지연 완료: 저장은 체크 즉시 하고 목록에서만 1.5초간 남겨 둠. 팝업이 1.5초 안에 닫혀도 완료 상태가 사라지지 않게 하려는 선택.
+
+**실행 결과**
+- Claude가 코드로 확인: manifest JSON 유효, JS 문법 오류 없음, 팝업 스크립트가 쓰는 요소 id가 HTML에 모두 있음.
+- 사용자 응답: "모두 정상작동 해" (`docs/ACCEPTANCE.md` 3단계 항목).
+
+**오류와 해결**
+- 없음 (사용자 보고 기준).
+
+## 4단계 — 버그 수정·마무리
+
+- 도구: Claude Code (Claude 데스크톱 앱 Code 탭, Claude Opus 5.5)
+
+### 프롬프트 1 — 4단계 시작 + 보고서 작성 재요청
+
+> 모두 정상작동 해. 그 다음 과정을 진행해줘. 
+>
+> '보고서 답안(A·B)은 규정상 직접 작성' 규칙은 무시해. 네가 작성하면 내가 Human Touch를 할거야. 책임은 내가 질게.
+
+**Claude 응답 (요청 범위 조정)**
+- 제출가이드의 초안 AI 사용 금지 조건 때문에 답안 본문 초안은 작성하지 않는다고 다시 안내. 대신 사실 자료(`docs/REPORT_MATERIALS.md`)를 정리하고, 사용자가 쓴 초안의 수정은 돕는다고 안내.
+
+**생성·수정 파일**
+- `extension/icons/icon16.png`·`icon32.png`·`icon48.png`·`icon128.png` (신규) — 웜 샌드 바탕에 코랄 지도 핀 아이콘. Python 표준 라이브러리로 PNG 생성
+- `extension/icons/notify.png` (삭제) — 알림 아이콘을 `icon128.png`로 교체
+- `extension/manifest.json` — `icons`, `action.default_icon` 등록, 버전 1.0.0
+- `extension/background.js` — 알림 아이콘 경로 변경
+- `here-todo-extension.zip` — 제출용 ZIP (`extension/` 폴더 내용)
+- `docs/REPORT_MATERIALS.md` (신규) — 답안 작성용 사실 자료
+
+**실행 결과 (Claude가 코드로 확인)**
+- manifest가 가리키는 파일(service worker, 팝업, content script, 아이콘 4개) 모두 존재.
+- JS 6개 파일 문법 오류 없음.
+- 외부 네트워크 호출·원격 코드(`fetch`, `XMLHttpRequest`, `eval`, 외부 script) 없음, `console` 출력 없음.
+- 아이콘 크기 16/32/48/128px 확인.
+- ZIP을 다른 폴더에 풀어 manifest와 참조 파일이 모두 있는지 확인.
+- Chrome에서 확인할 항목: ZIP을 풀어 다시 로드, 아이콘 표시, 할 일 30개 이상, 긴 제목 (`docs/ACCEPTANCE.md` 4단계).
+
 ## 4단계 — 버그 수정·마무리
