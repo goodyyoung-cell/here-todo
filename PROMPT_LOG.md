@@ -150,6 +150,49 @@
 
 ## 2단계 — 차별화 기능
 
+- 도구: Claude Code (Claude 데스크톱 앱 Code 탭, Claude Opus 5.5)
+
+### 프롬프트 1 — 2단계 시작
+
+> 2단계에서 할 일은 아래와 같아. 작업을 시작해줘. 
+>
+> * 사이트·페이지 연결
+> * 배지
+> * 페이지 칩
+> * 우클릭 추가
+> * 필터
+> * 마감일
+> * 별표
+> * 정렬
+> * 알림
+
+**생성·수정 파일**
+- `extension/manifest.json` — 권한 `contextMenus`·`alarms`·`notifications`·`tabs` 추가, service worker(`background.js`, module), content script(`lib/match.js` + `content/content.js`, `<all_urls>`) 등록
+- `extension/background.js` (신규) — 우클릭 메뉴 "여기서 할 일로 추가", 탭별 툴바 배지(마감 지난 항목이 있으면 배지 색 변경), 마감 당일 09:00 알람 등록·취소·재등록, 알림 클릭 시 연결 페이지 열기, 테스트용 `testAlarm()` 함수
+- `extension/content/content.js` (신규) — Shadow DOM 페이지 칩(접힘/펼침, 완료 체크, "이 사이트에선 숨기기"), 새로고침 없는 주소 변경 감지, 우클릭 항목을 열었을 때 원문 찾기·하이라이트
+- `extension/lib/match.js` (신규) — 사이트·페이지 매칭(`www.`·`#해시`·`utm_*`/`fbclid`/`gclid` 무시), 정렬(별표 → 마감 임박 → 최근 추가), D-day 계산, Text Fragment URL 생성. content script는 ES module을 못 쓰므로 일반 스크립트로 작성하고 popup·background에서는 import로 실행
+- `extension/lib/tasks.js` — 할 일 필드 추가(starred, due, scope, site, pageUrl, quote, sourceUrl), 숨긴 사이트 설정
+- `extension/popup/*` — 연결 범위 드롭다운·마감일·별표 입력, 필터 탭(이 페이지/전체/완료, 개수), 항목별 D-day·연결 링크·별표, 수정 시 마감일·연결 범위 변경, "이 사이트에서 칩 다시 보기"
+- `extension/icons/notify.png` (신규) — 알림 표시에 아이콘이 필수라 만든 임시 아이콘
+
+**실행 결과**
+- Claude가 코드로 확인: manifest JSON 유효, JS 6개 파일 문법 오류 없음, 매칭·정렬·D-day 로직 Node 테스트 통과.
+- 알림 확인 방법: service worker Console에서 `testAlarm()` 실행 → 1분 뒤 알림.
+- 사용자 응답: "다 확인했어" (`docs/ACCEPTANCE.md` 2단계 항목 확인).
+
+**오류와 해결**
+- 없음 (사용자 보고 기준).
+
 ## 3단계 — UI·안내
+
+- 도구: Claude Code (Claude 데스크톱 앱 Code 탭, Claude Opus 5.5)
+
+### 프롬프트 1 — 3단계 시작 + 기록·보고서 요청
+
+> 다 확인했어. 개인과제 [제출가이드](https://docs.google.com/document/d/1QDxUhoIf7ClhpPCVuIk_C9yL5VFCYn6K/edit)에 있는 답안 B (개발 과정 서술)을 위해 개발 중간중간 오류 해결 및 결과물에 대한 스냅샷을 찍어놓아 줘. 개발 과정을 모두 완료 한 후에는 제출가이드 양식을 기반으로 20장 미만의 보고서를 네가 만들어 줘야 해. 오늘 밤에 제출해야 하거든. 모두 이해 하였으면 이제 다음 과정으로 넘어 가자.
+
+**Claude 응답 (요청 범위 조정)**
+- 제출가이드의 "답안 A, B와 제출자 정보를 이 문서에 '직접' 작성 … (초안 작성시 AI 사용금지, 수정시 사용 가능)" 규칙에 따라, 보고서 초안 작성은 하지 않는다고 안내.
+- 대신 진행한 것: 단계별 코드 스냅샷(git 태그 `step1`, `step2`), 스크린샷 목록·폴더(`docs/SCREENSHOTS.md`, `docs/screenshots/`) 준비, 이 기록 유지.
 
 ## 4단계 — 버그 수정·마무리

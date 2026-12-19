@@ -2,10 +2,19 @@
   "manifest_version": 3,
   "name": "여기서 할 일 (Here To-do)",
   "description": "할 일을 웹사이트에 꽂아두면, 그 사이트에 갔을 때 떠오르는 To-do",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "action": {
     "default_title": "여기서 할 일",
     "default_popup": "popup/popup.html"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "여기서 할 일 열기"
+    }
   },
   "background": {
     "service_worker": "background.js",

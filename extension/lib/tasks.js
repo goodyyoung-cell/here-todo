@@ -2,7 +2,7 @@
 
 const KEY = "tasks";
 const SETTINGS_KEY = "settings";
-const DEFAULT_SETTINGS = { hiddenSites: [] };
+const DEFAULT_SETTINGS = { hiddenSites: [], onboarded: false };
 
 export async function loadTasks() {
   const data = await chrome.storage.local.get(KEY);
@@ -53,9 +53,27 @@ export async function deleteTask(id) {
   await saveTasks(tasks.filter((t) => t.id !== id));
 }
 
+// 되돌리기: 지운 할 일을 원래 위치에 다시 넣음
+export async function restoreTask(task, index) {
+  const tasks = await loadTasks();
+  if (tasks.some((t) => t.id === task.id)) return;
+  tasks.splice(Math.min(index, tasks.length), 0, task);
+  await saveTasks(tasks);
+}
+
+export async function deleteDoneTasks() {
+  const tasks = await loadTasks();
+  await saveTasks(tasks.filter((t) => !t.done));
+}
+
 export async function loadSettings() {
   const data = await chrome.storage.local.get(SETTINGS_KEY);
   return { ...DEFAULT_SETTINGS, ...data[SETTINGS_KEY] };
+}
+
+export async function saveSettings(patch) {
+  const settings = await loadSettings();
+  await chrome.storage.local.set({ [SETTINGS_KEY]: { ...settings, ...patch } });
 }
 
 export async function setSiteHidden(site, hidden) {

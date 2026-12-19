@@ -1,7 +1,7 @@
 import "../lib/match.js";
 import {
-  loadTasks, addTask, updateTask, deleteTask,
-  loadSettings, setSiteHidden, onStorageChanged,
+  loadTasks, addTask, updateTask, deleteTask, restoreTask, deleteDoneTasks,
+  loadSettings, saveSettings, setSiteHidden, onStorageChanged,
 } from "../lib/tasks.js";
 
 const M = globalThis.HereMatch;
@@ -17,7 +17,14 @@ const list = $("task-list");
 const empty = $("empty");
 const hiddenToggle = $("hidden-toggle");
 const showChip = $("show-chip");
+const bulk = $("bulk");
+const bulkBtn = $("bulk-delete");
+const toast = $("toast");
+const confirmDialog = $("confirm");
 const tabButtons = [...document.querySelectorAll(".tabs button")];
+
+const DONE_DELAY = 1500;  // 체크 후 완료 탭으로 넘어가기까지
+const UNDO_TIME = 5000;   // 되돌리기 토스트 표시 시간
 
 // 현재 탭
 const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -25,18 +32,33 @@ const tabUrl = activeTab?.url || "";
 const curSite = M.siteOf(tabUrl);
 
 let tasks = [];
-let settings = { hiddenSites: [] };
-let filter = null;     // "page" | "all" | "done"
-let editingId = null;  // 수정 중에는 다시 그리지 않음
+let settings = { hiddenSites: [], onboarded: true };
+let filter = null;            // "page" | "all" | "done"
+let editingId = null;         // 수정 중에는 다시 그리지 않음
 let newStarred = false;
+const leaving = new Map();    // 방금 완료한 할 일 id → 타이머 (1.5초간 목록에 남김)
 
-// ── 입력 영역 ──────────────────────────────────────────
+// ── 머리글·첫 실행 안내 ────────────────────────────────
 
-$("current").textContent = curSite ? `지금: ${curSite}` : "지금: 연결할 수 없는 페이지";
-if (!curSite) {
+const isMac = navigator.userAgent.includes("Mac");
+$("shortcut-key").textContent = isMac ? "⌘+Shift+Y" : "Ctrl+Shift+Y";
+
+if (curSite) {
+  $("current").innerHTML = "지금: <b></b>";
+  $("current").querySelector("b").textContent = curSite;
+} else {
+  $("current").textContent = "이 페이지에는 연결할 수 없어요. 할 일은 '연결 없음'으로 저장돼요.";
   scopeSelect.value = "none";
   for (const opt of scopeSelect.options) opt.disabled = opt.value !== "none";
 }
+
+$("onboarding-close").addEventListener("click", () => {
+  $("onboarding").hidden = true;
+  saveSettings({ onboarded: true });
+  input.focus();
+});
+
+// ── 추가 ───────────────────────────────────────────────
 
 starBtn.addEventListener("click", () => {
   newStarred = !newStarred;
@@ -61,6 +83,7 @@ form.addEventListener("submit", async (e) => {
   if (newStarred) starBtn.click();
   // 이 페이지 탭에 안 보이는 할 일이면 전체 탭으로
   if (filter === "page" && !M.matches(task, tabUrl)) setFilter("all");
+  input.focus();
 });
 
 input.addEventListener("input", () => {
@@ -89,39 +112,50 @@ function setFilter(f) {
   render();
 }
 
-function pageTasks() {
-  return M.tasksForUrl(tasks, tabUrl);
-}
+// 미완료 + 방금 완료해서 1.5초간 남겨 둔 것
+const isOpen = (t) => !t.done || leaving.has(t.id);
 
 function visibleTasks() {
-  if (filter === "page") return M.sortTasks(pageTasks());
+  if (filter === "page") return curSite ? M.sortTasks(tasks.filter((t) => isOpen(t) && M.matches(t, tabUrl))) : [];
   if (filter === "done") return tasks.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  return M.sortTasks(tasks.filter((t) => !t.done));
+  return M.sortTasks(tasks.filter(isOpen));
 }
+
+const EMPTY_TEXT = {
+  page: "이 페이지에 꽂아둔 할 일이 없어요.\n위에 입력해 보세요.",
+  pageNoConnect: "이 페이지에는 할 일을 꽂을 수 없어요.\n'전체' 탭에서 모든 할 일을 볼 수 있어요.",
+  all: "아직 할 일이 없어요.\n위에 입력하거나, 페이지 문장을 우클릭해서 추가해 보세요.",
+  done: "완료한 할 일이 없어요.\n체크한 할 일이 여기에 모여요.",
+};
 
 // ── 그리기 ─────────────────────────────────────────────
 
 function render() {
   if (editingId) return;
 
-  if (!filter) filter = pageTasks().length ? "page" : "all";
+  if (!filter) filter = curSite && M.tasksForUrl(tasks, tabUrl).length ? "page" : "all";
+  const doneCount = tasks.filter((t) => t.done).length;
   const counts = {
-    page: pageTasks().length,
+    page: M.tasksForUrl(tasks, tabUrl).length,
     all: tasks.filter((t) => !t.done).length,
-    done: tasks.filter((t) => t.done).length,
+    done: doneCount,
   };
   for (const btn of tabButtons) {
     btn.classList.toggle("active", btn.dataset.filter === filter);
-    btn.querySelector("span").textContent = counts[btn.dataset.filter];
+    btn.querySelector(".count").textContent = counts[btn.dataset.filter];
   }
 
-  const hidden = !!curSite && settings.hiddenSites.includes(curSite);
-  hiddenToggle.hidden = !hidden;
+  $("onboarding").hidden = !!settings.onboarded;
+  hiddenToggle.hidden = !(curSite && settings.hiddenSites.includes(curSite));
   showChip.checked = false;
 
   const items = visibleTasks();
   list.replaceChildren(...items.map(renderTask));
   empty.hidden = items.length > 0;
+  empty.textContent = filter === "page" && !curSite ? EMPTY_TEXT.pageNoConnect : EMPTY_TEXT[filter];
+
+  bulk.hidden = !(filter === "done" && doneCount > 0);
+  bulkBtn.textContent = `완료 ${doneCount}개 모두 삭제`;
 }
 
 function linkLabel(task) {
@@ -135,13 +169,13 @@ function linkLabel(task) {
 
 function renderTask(task) {
   const li = document.createElement("li");
-  li.className = "task" + (task.done ? " done" : "");
+  li.className = "task" + (task.done ? " done" : "") + (leaving.has(task.id) ? " leaving" : "");
 
   const check = document.createElement("input");
   check.type = "checkbox";
   check.checked = task.done;
-  check.title = task.done ? "미완료로 되돌리기" : "완료";
-  check.addEventListener("change", () => updateTask(task.id, { done: check.checked }));
+  check.title = task.done ? "다시 하기 (미완료로)" : "완료";
+  check.addEventListener("change", () => toggleDone(task, check.checked));
 
   const star = document.createElement("button");
   star.className = "star";
@@ -189,13 +223,76 @@ function renderTask(task) {
   editBtn.textContent = "수정";
   editBtn.addEventListener("click", () => startEdit(li, task));
   const delBtn = document.createElement("button");
+  delBtn.className = "del";
   delBtn.textContent = "삭제";
-  delBtn.addEventListener("click", () => deleteTask(task.id));
+  delBtn.addEventListener("click", () => removeWithUndo(task));
   actions.append(editBtn, delBtn);
 
   li.append(check, star, body, actions);
   return li;
 }
+
+// ── 완료 (취소선 → 1.5초 뒤 완료 탭으로, 그 사이 다시 누르면 취소) ──
+// 저장은 바로 해서 팝업이 닫혀도 완료가 남고, 목록에서만 1.5초간 남겨 둔다.
+
+function toggleDone(task, checked) {
+  if (leaving.has(task.id)) {
+    clearTimeout(leaving.get(task.id));
+    leaving.delete(task.id);
+    updateTask(task.id, { done: false });
+    return;
+  }
+  if (checked && filter !== "done") {
+    leaving.set(task.id, setTimeout(() => {
+      leaving.delete(task.id);
+      render();
+    }, DONE_DELAY));
+  }
+  updateTask(task.id, { done: checked });
+}
+
+// ── 삭제 + 되돌리기 토스트 ─────────────────────────────
+
+async function removeWithUndo(task) {
+  const index = tasks.findIndex((t) => t.id === task.id);
+  await deleteTask(task.id);
+  showToast("삭제했어요", "되돌리기", () => restoreTask(task, index));
+}
+
+let toastTimer = null;
+
+function showToast(text, actionLabel, onAction) {
+  $("toast-text").textContent = text;
+  const btn = $("toast-action");
+  btn.textContent = actionLabel;
+  btn.onclick = () => {
+    hideToast();
+    onAction();
+  };
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, UNDO_TIME);
+}
+
+function hideToast() {
+  toast.hidden = true;
+  clearTimeout(toastTimer);
+}
+
+// ── 완료 항목 일괄 삭제 (확인창) ───────────────────────
+
+bulkBtn.addEventListener("click", () => {
+  const n = tasks.filter((t) => t.done).length;
+  $("confirm-text").textContent = `완료한 할 일 ${n}개를 모두 지울까요?\n지운 뒤에는 되돌릴 수 없어요.`;
+  confirmDialog.showModal();
+  $("confirm-cancel").focus();
+});
+
+$("confirm-cancel").addEventListener("click", () => confirmDialog.close());
+$("confirm-ok").addEventListener("click", async () => {
+  confirmDialog.close();
+  await deleteDoneTasks();
+});
 
 // ── 수정 (제목·마감일·연결 범위) ───────────────────────
 
@@ -217,7 +314,7 @@ function startEdit(li, task) {
   const canConnect = !!M.siteOf(base);
 
   const scopeField = document.createElement("select");
-  for (const [value, text] of [["site", "사이트"], ["page", "이 페이지만"], ["none", "연결 없음"]]) {
+  for (const [value, text] of [["site", "사이트 전체"], ["page", "이 페이지만"], ["none", "연결 없음"]]) {
     const opt = new Option(text, value);
     opt.disabled = value !== "none" && !canConnect;
     scopeField.append(opt);
@@ -229,6 +326,7 @@ function startEdit(li, task) {
   dueField.value = task.due || "";
 
   const saveBtn = document.createElement("button");
+  saveBtn.className = "save";
   saveBtn.textContent = "저장";
   const cancelBtn = document.createElement("button");
   cancelBtn.textContent = "취소";
@@ -280,3 +378,4 @@ async function reload() {
 
 onStorageChanged(reload);
 await reload();
+input.focus(); // 단축키로 열었을 때 바로 입력

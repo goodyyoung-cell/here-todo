@@ -15,20 +15,27 @@
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `
     <style>
-      :host { all: initial; position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; }
-      * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-      .chip, .panel { background: #fff; color: #222; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: 13px; }
-      .chip { padding: 6px 12px; cursor: pointer; }
-      .panel { width: 260px; padding: 10px; }
-      .head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 6px; }
-      .close { border: none; background: none; cursor: pointer; font-size: 14px; color: #666; }
-      ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
-      li { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; }
-      li input { margin: 2px 0 0; }
+      :host { all: initial; position: fixed; right: 18px; bottom: 18px; z-index: 2147483647; }
+      * { box-sizing: border-box; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 13px; line-height: 1.4; letter-spacing: normal; text-transform: none; }
+      .chip, .panel { background: #EFE7DA; color: #3D3428; border: 1.5px solid #D9644A; border-radius: 12px; box-shadow: 0 4px 14px rgba(61,52,40,.28); }
+      .chip { padding: 7px 14px; cursor: pointer; font-weight: 700; }
+      .chip:hover { background: #F6DCD3; }
+      .chip .n { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #D9644A; color: #fff; font-size: 11px; text-align: center; }
+      .panel { width: 270px; padding: 12px; }
+      .head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 8px; }
+      .close { border: none; background: none; cursor: pointer; font-size: 14px; color: #7A6E5D; padding: 0 2px; }
+      .close:hover { color: #3D3428; }
+      ul { list-style: none; padding: 0; max-height: 240px; overflow-y: auto; }
+      li { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; margin-bottom: 5px; background: #FAF6EF; border: 1px solid #E0D5C3; border-radius: 8px; }
+      li input { margin: 2px 0 0; accent-color: #D9644A; cursor: pointer; }
       .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .dday { font-size: 11px; color: #666; white-space: nowrap; }
-      .dday.overdue { color: #B4372A; font-weight: 600; }
-      .hide { margin-top: 6px; border: none; background: none; padding: 0; color: #666; font-size: 12px; cursor: pointer; text-decoration: underline; }
+      .star { color: #D9644A; }
+      .dday { font-size: 11px; padding: 0 5px; border-radius: 4px; background: #F6DCD3; color: #D9644A; font-weight: 600; white-space: nowrap; }
+      .dday.overdue { background: #B4372A; color: #fff; }
+      .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+      .tip { font-size: 11px; color: #7A6E5D; }
+      .hide { border: none; background: none; padding: 0; color: #7A6E5D; font-size: 11px; cursor: pointer; text-decoration: underline; }
+      .hide:hover { color: #B4372A; }
     </style>
     <div class="wrap"></div>`;
   const wrap = root.querySelector(".wrap");
@@ -47,7 +54,11 @@
   function chip(count) {
     const btn = document.createElement("button");
     btn.className = "chip";
-    btn.textContent = `📌 할 일 ${count}`;
+    btn.title = "여기서 할 일 펼치기";
+    const n = document.createElement("span");
+    n.className = "n";
+    n.textContent = count;
+    btn.append("📌 여기서 할 일", n);
     btn.addEventListener("click", () => { expanded = true; render(); });
     return btn;
   }
@@ -76,7 +87,13 @@
       check.addEventListener("change", () => complete(task.id));
       const title = document.createElement("span");
       title.className = "title";
-      title.textContent = (task.starred ? "★ " : "") + task.title;
+      if (task.starred) {
+        const star = document.createElement("span");
+        star.className = "star";
+        star.textContent = "★ ";
+        title.append(star);
+      }
+      title.append(task.title);
       li.append(check, title);
       if (task.due) {
         const dday = document.createElement("span");
@@ -90,9 +107,18 @@
     const hide = document.createElement("button");
     hide.className = "hide";
     hide.textContent = "이 사이트에선 숨기기";
+    hide.title = "툴바 아이콘 팝업에서 다시 켤 수 있어요";
     hide.addEventListener("click", () => hideSite(site));
 
-    box.append(head, ul, hide);
+    const tip = document.createElement("span");
+    tip.className = "tip";
+    tip.textContent = "추가·수정은 툴바 아이콘에서";
+
+    const foot = document.createElement("div");
+    foot.className = "foot";
+    foot.append(tip, hide);
+
+    box.append(head, ul, foot);
     return box;
   }
 
