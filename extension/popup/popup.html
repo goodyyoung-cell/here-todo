@@ -6,57 +6,69 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="top">
-    <h1><span class="pin">📌</span> 여기서 할 일 <small>Here To-do</small></h1>
-    <p id="current" class="current"></p>
+  <header class="hero">
+    <p class="eyebrow">📌 여기서 할 일 · Here To-do</p>
+    <h1 class="greet">
+      <span id="greet-line">지금 이 사이트에서</span>
+      <b id="greet-site"></b>
+    </h1>
+    <p id="current-note" class="current-note" hidden>할 일은 '연결 없음'으로 저장돼요.</p>
+    <div class="stats">
+      <span><strong id="stat-open">0</strong>남은 할 일</span>
+      <span><strong id="stat-done">0</strong>완료한 할 일</span>
+    </div>
   </header>
 
-  <section id="onboarding" class="onboarding" hidden>
-    <strong>할 일을 웹사이트에 꽂아두세요</strong>
-    <ol>
-      <li>지금 보는 사이트에 할 일을 추가하면, 다음에 그 사이트에 왔을 때 오른쪽 아래에 떠올라요.</li>
-      <li>페이지의 문장을 드래그하고 우클릭 → <b>여기서 할 일로 추가</b>로도 담을 수 있어요.</li>
-      <li><span id="shortcut-key">⌘+Shift+Y</span>로 언제든 이 창을 열 수 있어요.</li>
-    </ol>
-    <button type="button" id="onboarding-close" class="primary">알겠어요</button>
-  </section>
+  <main class="sheet">
+    <div class="composer">
+      <form id="add-form" autocomplete="off">
+        <input id="add-input" type="text" placeholder="할 일을 입력하세요…" maxlength="200" autofocus>
+        <button type="submit" id="add-button" class="add" title="추가 (Enter)">＋</button>
+      </form>
+      <p id="add-hint" class="hint" hidden>할 일을 한 글자 이상 입력해 주세요.</p>
 
-  <div class="card">
-    <form id="add-form" autocomplete="off">
-      <input id="add-input" type="text" placeholder="할 일을 입력하세요…" maxlength="200" autofocus>
-      <button type="submit" id="add-button" class="add" title="추가 (Enter)">＋</button>
-    </form>
-    <p id="add-hint" class="hint" hidden>할 일을 한 글자 이상 입력해 주세요.</p>
-
-    <div class="options">
-      <label>연결
-        <select id="scope">
-          <option value="site">사이트 전체</option>
-          <option value="page">이 페이지만</option>
-          <option value="none">연결 없음</option>
-        </select>
-      </label>
-      <label>마감 <input id="due" type="date"></label>
-      <button type="button" id="star" class="star" aria-pressed="false" title="중요 표시">☆</button>
+      <div class="opts">
+        <label class="pill pill-select" title="연결 범위">
+          <select id="scope">
+            <option value="site">사이트 전체</option>
+            <option value="page">이 페이지만</option>
+            <option value="none">연결 없음</option>
+          </select>
+        </label>
+        <label class="pill pill-date" title="마감일">
+          <span>마감</span><input id="due" type="date">
+        </label>
+        <button type="button" id="star" class="star" aria-pressed="false" title="중요 표시">☆</button>
+      </div>
     </div>
-  </div>
 
-  <label id="hidden-toggle" class="hidden-toggle" hidden>
-    <input type="checkbox" id="show-chip"> 이 사이트에서 칩을 숨겼어요. 다시 보기
-  </label>
+    <section id="onboarding" class="onboarding" hidden>
+      <strong>할 일을 웹사이트에 꽂아두세요</strong>
+      <ol>
+        <li>지금 보는 사이트에 할 일을 추가하면, 다음에 그 사이트에 왔을 때 오른쪽 아래에 떠올라요.</li>
+        <li>페이지의 문장을 드래그하고 우클릭 → <b>여기서 할 일로 추가</b>로도 담을 수 있어요.</li>
+        <li><span id="shortcut-key">⌘+Shift+Y</span>로 언제든 이 창을 열 수 있어요.</li>
+      </ol>
+      <button type="button" id="onboarding-close" class="primary">알겠어요</button>
+    </section>
 
-  <nav class="tabs">
-    <button type="button" data-filter="page">이 페이지 <span class="count"></span></button>
-    <button type="button" data-filter="all">전체 <span class="count"></span></button>
-    <button type="button" data-filter="done">완료 <span class="count"></span></button>
-  </nav>
+    <label id="hidden-toggle" class="hidden-toggle" hidden>
+      <input type="checkbox" id="show-chip"> 이 사이트에서 칩을 숨겼어요. 다시 보기
+    </label>
 
-  <ul id="task-list"></ul>
-  <p id="empty" class="empty" hidden></p>
+    <nav class="tabs">
+      <button type="button" data-filter="page">이 페이지<span class="count"></span></button>
+      <button type="button" data-filter="all">전체<span class="count"></span></button>
+      <button type="button" data-filter="done">완료<span class="count"></span></button>
+    </nav>
 
-  <footer id="bulk" class="bulk" hidden>
-    <button type="button" id="bulk-delete" class="text-danger"></button>
-  </footer>
+    <ul id="task-list"></ul>
+    <p id="empty" class="empty" hidden></p>
+
+    <footer id="bulk" class="bulk" hidden>
+      <button type="button" id="bulk-delete" class="text-danger"></button>
+    </footer>
+  </main>
 
   <div id="toast" class="toast" role="status" hidden>
     <span id="toast-text"></span>

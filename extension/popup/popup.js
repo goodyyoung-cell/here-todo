@@ -43,14 +43,26 @@ const leaving = new Map();    // 방금 완료한 할 일 id → 타이머 (1.5�
 const isMac = navigator.userAgent.includes("Mac");
 $("shortcut-key").textContent = isMac ? "⌘+Shift+Y" : "Ctrl+Shift+Y";
 
+const greetSite = $("greet-site");
 if (curSite) {
-  $("current").innerHTML = "지금: <b></b>";
-  $("current").querySelector("b").textContent = curSite;
+  greetSite.textContent = curSite;
+  greetSite.classList.toggle("long", curSite.length > 20);
 } else {
-  $("current").textContent = "이 페이지에는 연결할 수 없어요. 할 일은 '연결 없음'으로 저장돼요.";
+  $("greet-line").textContent = "이 페이지에는";
+  greetSite.textContent = "연결할 수 없어요";
+  $("current-note").hidden = false;
   scopeSelect.value = "none";
   for (const opt of scopeSelect.options) opt.disabled = opt.value !== "none";
 }
+
+// 연결 범위·마감일이 정해지면 알약 버튼을 강조
+function syncPills() {
+  scopeSelect.parentElement.classList.toggle("on", scopeSelect.value !== "none");
+  dueInput.parentElement.classList.toggle("on", !!dueInput.value);
+}
+scopeSelect.addEventListener("change", syncPills);
+dueInput.addEventListener("change", syncPills);
+syncPills();
 
 $("onboarding-close").addEventListener("click", () => {
   $("onboarding").hidden = true;
@@ -80,6 +92,7 @@ form.addEventListener("submit", async (e) => {
 
   input.value = "";
   dueInput.value = "";
+  syncPills();
   if (newStarred) starBtn.click();
   // 이 페이지 탭에 안 보이는 할 일이면 전체 탭으로
   if (filter === "page" && !M.matches(task, tabUrl)) setFilter("all");
@@ -144,6 +157,8 @@ function render() {
     btn.classList.toggle("active", btn.dataset.filter === filter);
     btn.querySelector(".count").textContent = counts[btn.dataset.filter];
   }
+  $("stat-open").textContent = counts.all;
+  $("stat-done").textContent = doneCount;
 
   $("onboarding").hidden = !!settings.onboarded;
   hiddenToggle.hidden = !(curSite && settings.hiddenSites.includes(curSite));
@@ -157,6 +172,8 @@ function render() {
   bulk.hidden = !(filter === "done" && doneCount > 0);
   bulkBtn.textContent = `완료 ${doneCount}개 모두 삭제`;
 }
+
+const SCOPE_TEXT = { site: "사이트 전체", page: "이 페이지", none: "연결 없음" };
 
 function linkLabel(task) {
   if (task.scope === "site") return task.site;
@@ -194,20 +211,14 @@ function renderTask(task) {
   title.addEventListener("dblclick", () => startEdit(li, task));
   body.append(title);
 
+  // 둘째 줄: 연결된 곳 · 범위
   const meta = document.createElement("div");
   meta.className = "meta";
-  if (task.due) {
-    const dday = document.createElement("span");
-    dday.className = "dday" + (!task.done && M.daysUntil(task.due) < 0 ? " overdue" : "");
-    dday.textContent = M.ddayLabel(task.due);
-    dday.title = `마감 ${task.due}`;
-    meta.append(dday);
-  }
   const label = linkLabel(task);
   if (label) {
     const link = document.createElement("button");
     link.className = "link";
-    link.textContent = (task.quote ? "❝ " : "🔗 ") + label;
+    link.textContent = (task.quote ? "❝ " : "") + label;
     link.title = task.quote ? "원래 문장 위치로 이동" : "연결된 페이지 열기";
     link.addEventListener("click", () => {
       chrome.runtime.sendMessage({ type: "openTask", id: task.id });
@@ -215,20 +226,40 @@ function renderTask(task) {
     });
     meta.append(link);
   }
-  if (meta.childElementCount) body.append(meta);
+  const scope = document.createElement("span");
+  scope.className = "scope";
+  scope.textContent = (label ? "· " : "") + SCOPE_TEXT[task.scope || "none"];
+  meta.append(scope);
+  body.append(meta);
 
-  const actions = document.createElement("div");
-  actions.className = "actions";
+  // 오른쪽: D-day / 별표·수정·삭제
+  const right = document.createElement("div");
+  right.className = "right";
+  if (task.due) {
+    const n = M.daysUntil(task.due);
+    const dday = document.createElement("span");
+    dday.className = "dday" + (!task.done && n < 0 ? " overdue" : n > 3 ? " far" : "");
+    dday.textContent = M.ddayLabel(task.due);
+    dday.title = `마감 ${task.due}`;
+    right.append(dday);
+  }
+
+  const tools = document.createElement("div");
+  tools.className = "tools";
   const editBtn = document.createElement("button");
-  editBtn.textContent = "수정";
+  editBtn.className = "icon";
+  editBtn.textContent = "✎";
+  editBtn.title = "수정";
   editBtn.addEventListener("click", () => startEdit(li, task));
   const delBtn = document.createElement("button");
-  delBtn.className = "del";
-  delBtn.textContent = "삭제";
+  delBtn.className = "icon del";
+  delBtn.textContent = "✕";
+  delBtn.title = "삭제";
   delBtn.addEventListener("click", () => removeWithUndo(task));
-  actions.append(editBtn, delBtn);
+  tools.append(editBtn, delBtn, star);
+  right.append(tools);
 
-  li.append(check, star, body, actions);
+  li.append(check, body, right);
   return li;
 }
 

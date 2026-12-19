@@ -271,3 +271,23 @@
 - 이 변경은 `docs/SPEC.md` 결정 16번(웜 샌드 + 코랄 핀)을 바꾸는 것이므로, 사용자 선택 후 SPEC도 갱신 예정.
 
 ## 4단계 — 버그 수정·마무리
+
+### 프롬프트 5 — 디자인 시안 선택
+
+(클릭형 선택지로 답변) 「여기서 할 일」 최종 디자인으로 어느 시안을 적용할까요? → **B 미드나잇 인디고 (Recommended)**
+
+- Claude의 추천 이유: 설계 때 정한 "흰색·검은색 웹페이지와 뚜렷이 구분" 조건에서 시안 A는 칩이 흰색이라 흰 페이지에 묻힘, B는 인디고 칩이라 가장 잘 보임.
+
+**생성·수정 파일**
+- `extension/popup/popup.html`·`popup.css`·`popup.js` — 인디고 그라데이션 상단 띠(현재 사이트를 큰 글씨로, 남은/완료 개수), 띠 위에 떠 있는 입력 카드, 알약형 연결 범위·마감일(선택하면 코랄 강조), 빛번짐 코랄 ＋ 버튼, 밑줄형 탭, 동그라미 체크, 항목 오른쪽에 D-day와 ✎·✕·★
+- `extension/content/content.js` — 칩·펼친 칩을 인디고 그라데이션으로 변경
+- `extension/icons/icon*.png` — 인디고 바탕 + 코랄 핀으로 다시 생성
+- `docs/SPEC.md` 결정 16번, `docs/ACCEPTANCE.md`, `docs/REPORT_MATERIALS.md` — 디자인 변경 반영
+- `docs/design/applied-popup.png`, `applied-chip.png` — 적용 결과 렌더링
+
+**오류와 해결**
+- 발견 방법: Claude가 가짜 `chrome` API(mock)를 넣은 테스트 페이지를 Chrome 헤드리스로 렌더링해 점검.
+- 오류 1 (3단계부터 있던 버그): 할 일을 지우지 않았는데도 팝업 아래에 빈 토스트 막대가, 숨긴 사이트가 아닌데도 "이 사이트에서 칩을 숨겼어요. 다시 보기" 줄이 보임.
+  - 원인: CSS에서 `.toast { display: flex }`, `.hidden-toggle { display: block }`을 지정해, HTML `hidden` 속성의 기본 `display: none`을 덮어씀.
+  - 해결: `[hidden] { display: none !important; }` 추가. 사용자 프롬프트 없이 Claude가 점검 중 발견·수정.
+- 오류 2 (테스트 방법 문제, 코드 문제 아님): `file://`로 연 테스트 페이지에서 팝업 목록이 비어 보임. 원인은 Chrome이 `file://`에서 ES module(`<script type="module">`) 로딩을 막기 때문. 로컬 서버(`python3 -m http.server`)로 열어 해결.

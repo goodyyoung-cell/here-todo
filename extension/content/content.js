@@ -17,25 +17,27 @@
     <style>
       :host { all: initial; position: fixed; right: 18px; bottom: 18px; z-index: 2147483647; }
       * { box-sizing: border-box; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 13px; line-height: 1.4; letter-spacing: normal; text-transform: none; }
-      .chip, .panel { background: #EFE7DA; color: #3D3428; border: 1.5px solid #D9644A; border-radius: 12px; box-shadow: 0 4px 14px rgba(61,52,40,.28); }
-      .chip { padding: 7px 14px; cursor: pointer; font-weight: 700; }
-      .chip:hover { background: #F6DCD3; }
-      .chip .n { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #D9644A; color: #fff; font-size: 11px; text-align: center; }
-      .panel { width: 270px; padding: 12px; }
+      .chip, .panel { background: linear-gradient(135deg, #2B2660 0%, #3D33A3 100%); color: #fff; border: none; box-shadow: 0 8px 24px rgba(43,38,96,.45), 0 0 0 1px rgba(255,255,255,.08); }
+      .chip { display: flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 22px; cursor: pointer; font-weight: 600; transition: transform .15s; }
+      .chip:hover { transform: translateY(-2px); }
+      .chip .n { min-width: 19px; padding: 0 6px; border-radius: 10px; background: #FF5A6E; color: #fff; font-size: 11px; font-weight: 700; text-align: center; box-shadow: 0 3px 8px rgba(255,90,110,.5); }
+      .panel { width: 280px; padding: 14px; border-radius: 14px; }
       .head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 8px; }
-      .close { border: none; background: none; cursor: pointer; font-size: 14px; color: #7A6E5D; padding: 0 2px; }
-      .close:hover { color: #3D3428; }
+      .close { border: none; background: none; cursor: pointer; font-size: 14px; color: rgba(255,255,255,.6); padding: 0 2px; }
+      .close:hover { color: #fff; }
       ul { list-style: none; padding: 0; max-height: 240px; overflow-y: auto; }
-      li { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; margin-bottom: 5px; background: #FAF6EF; border: 1px solid #E0D5C3; border-radius: 8px; }
-      li input { margin: 2px 0 0; accent-color: #D9644A; cursor: pointer; }
-      .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .star { color: #D9644A; }
-      .dday { font-size: 11px; padding: 0 5px; border-radius: 4px; background: #F6DCD3; color: #D9644A; font-weight: 600; white-space: nowrap; }
-      .dday.overdue { background: #B4372A; color: #fff; }
-      .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
-      .tip { font-size: 11px; color: #7A6E5D; }
-      .hide { border: none; background: none; padding: 0; color: #7A6E5D; font-size: 11px; cursor: pointer; text-decoration: underline; }
-      .hide:hover { color: #B4372A; }
+      li { display: flex; align-items: flex-start; gap: 9px; padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,.1); }
+      li:last-child { border-bottom: none; }
+      li input { appearance: none; flex: none; width: 16px; height: 16px; margin: 1px 0 0; border: 1.5px solid #A79FFF; border-radius: 50%; cursor: pointer; }
+      li input:hover { background: rgba(167,159,255,.25); }
+      .title { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #fff; }
+      .star { color: #FF5A6E; }
+      .dday { font-size: 11px; font-weight: 700; color: #FF8C9A; white-space: nowrap; }
+      .dday.overdue { padding: 0 6px; border-radius: 8px; background: #E5374B; color: #fff; }
+      .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+      .tip { font-size: 11px; color: rgba(255,255,255,.55); }
+      .hide { border: none; background: none; padding: 0; color: rgba(255,255,255,.6); font-size: 11px; cursor: pointer; text-decoration: underline; }
+      .hide:hover { color: #fff; }
     </style>
     <div class="wrap"></div>`;
   const wrap = root.querySelector(".wrap");
